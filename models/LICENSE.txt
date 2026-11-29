@@ -1,0 +1,32 @@
+Modelo 3D por defecto de Aline
+==============================
+
+Archivo: models/aline.vrm
+Nombre original: VRM1_Constraint_Twist_Sample.vrm
+Autor: pixiv Inc.
+Copyright: (c) 2022 pixiv Inc.
+Licencia: VRM Public License 1.0
+  https://vrm.dev/licenses/1.0/
+  https://vrm.dev/en/licenses/1.0/
+
+Ajustes de licencia embebidos en el VRM:
+  allowRedistribution: true
+  avatarPermission: everyone
+  commercialUsage: corporation
+  modification: allowModificationRedistribution
+  creditNotation: unnecessary
+  allowExcessivelySexualUsage: true
+  allowExcessivelyViolentUsage: true
+
+Origen oficial:
+  https://github.com/vrm-c/vrm-specification/tree/master/samples/VRM1_Constraint_Twist_Sample
+
+Este modelo es un personaje femenino adulto de muestra (estilo anime),
+NO es el diseño de Aline (pelo castaño en dos coletas, ojos rojos, top
+Hello Kitty). Se incluye solo como avatar 3D inicial, porque la licencia
+permite redistribuirlo. En Ajustes puedes subir tu propio archivo .vrm
+(queda solo en este teléfono, no se sube a ningún servidor).
+
+La voz neural por defecto es Piper TTS (MIT), modelo es_AR-daniela-high
+de rhasspy/piper-voices, una voz femenina en español. Se descarga en el
+navegador la primera vez. Nunca se usa la voz del sistema.
