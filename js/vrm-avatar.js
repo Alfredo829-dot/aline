@@ -93,7 +93,7 @@ const ALINE_VRM = {
     if (!canvas) return;
     const stage = canvas.parentElement;
 
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power', preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer = renderer;
@@ -110,8 +110,8 @@ const ALINE_VRM = {
     scene.add(fill);
 
     const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
-    camera.position.set(0, 1.42, 1.85);
-    camera.lookAt(0, 1.32, 0);
+    camera.position.set(0, 1.35, 2.15);
+    camera.lookAt(0, 1.25, 0);
     this.camera = camera;
 
     const resize = () => {
@@ -193,7 +193,7 @@ const ALINE_VRM = {
     if (VRMUtils.rotateVRM0) VRMUtils.rotateVRM0(vrm);
 
     vrm.scene.traverse((o) => { o.frustumCulled = false; });
-    vrm.scene.rotation.y = Math.PI;
+    vrm.scene.rotation.y = 0;
     this.scene.add(vrm.scene);
     this.vrm = vrm;
     this._armRest = this._lowerArms();
@@ -209,18 +209,20 @@ const ALINE_VRM = {
     return this.vrm.humanoid.getNormalizedBoneNode(name);
   },
 
-  _lowerArms() {
+  _applyArms() {
     const L = this._bone('leftUpperArm');
     const R = this._bone('rightUpperArm');
     const lL = this._bone('leftLowerArm');
     const rL = this._bone('rightLowerArm');
-    // De la T-pose a un idle con brazos abajo. Valores para VRM 1.0.
-    if (L) { L.rotation.z = 1.22; L.rotation.x = 0.08; L.rotation.y = 0.12; }
-    if (R) { R.rotation.z = -1.22; R.rotation.x = 0.08; R.rotation.y = -0.12; }
-    if (lL) { lL.rotation.y = 0.35; lL.rotation.z = 0.08; }
-    if (rL) { rL.rotation.y = -0.35; rL.rotation.z = -0.08; }
-    const save = (b) => b ? { x: b.rotation.x, y: b.rotation.y, z: b.rotation.z } : null;
-    return { L: save(L), R: save(R), lL: save(lL), rL: save(rL) };
+    // VRM 1.0 T-pose: brazo izquierdo en +X. Rotación Z negativa lo baja.
+    if (L) { L.rotation.set(0.05, 0.15, -1.25); }
+    if (R) { R.rotation.set(0.05, -0.15, 1.25); }
+    if (lL) { lL.rotation.set(0, 0.4, 0.05); }
+    if (rL) { rL.rotation.set(0, -0.4, -0.05); }
+  },
+  _lowerArms() {
+    this._applyArms();
+    return true;
   },
 
   _frameCamera() {
@@ -230,7 +232,7 @@ const ALINE_VRM = {
     const head = this._bone('head');
     const headY = head ? head.getWorldPosition(new THREE.Vector3()).y : (box.min.y + size.y * 0.82);
     const targetY = headY - 0.08;
-    const dist = Math.max(1.35, Math.min(2.2, size.y * 0.85));
+    const dist = Math.max(1.7, Math.min(2.6, size.y * 1.05));
     this.camera.position.set(0, targetY + 0.06, dist);
     this.camera.lookAt(0, targetY, 0);
   },
@@ -303,7 +305,7 @@ const ALINE_VRM = {
     const t = this.clock.elapsedTime;
     const vrm = this.vrm;
     if (vrm) {
-      vrm.scene.rotation.y = Math.PI + Math.sin(t * 0.6) * 0.02;
+      vrm.scene.rotation.y = Math.sin(t * 0.6) * 0.02;
       vrm.scene.position.y = Math.sin(t * 1.5) * 0.008;
       const head = this._bone('head');
       if (head) {
@@ -312,6 +314,7 @@ const ALINE_VRM = {
       }
       const spine = this._bone('spine') || this._bone('chest');
       if (spine) spine.rotation.x = Math.sin(t * 1.55) * 0.012;
+      this._applyArms();
 
       this._blinkT += dt;
       if (this._blinkT > this._nextBlink) {

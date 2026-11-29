@@ -46,14 +46,6 @@
   if (lockEl && lockBtn && lockInput && lockMsg) {
     lockBtn.addEventListener("click", tryUnlock);
     lockInput.addEventListener("keydown", (e) => { if (e.key === "Enter") tryUnlock(); });
-    if (localStorage.getItem("aline-unlocked") !== "si") {
-      lockEl.classList.remove("hidden");
-      gate.classList.add("hidden");
-    } else {
-      startGate();
-    }
-  } else {
-    startGate();
   }
   ageCheck.addEventListener("change", () => { enterBtn.disabled = !ageCheck.checked; });
   enterBtn.addEventListener("click", () => {
@@ -61,6 +53,18 @@
     localStorage.setItem("aline-18", "si");
     showApp();
   });
+  function startLockOrApp() {
+    if (lockEl && lockBtn && lockInput && lockMsg) {
+      if (localStorage.getItem("aline-unlocked") !== "si") {
+        lockEl.classList.remove("hidden");
+        gate.classList.add("hidden");
+      } else {
+        startGate();
+      }
+    } else {
+      startGate();
+    }
+  }
   function showApp() {
     gate.classList.add("hidden");
     app.classList.remove("hidden");
@@ -380,4 +384,6 @@
     window.dispatchEvent(new CustomEvent("aline-clear-data"));
     location.reload();
   });
+
+  startLockOrApp();
 })();
