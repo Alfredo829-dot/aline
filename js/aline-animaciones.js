@@ -1,5 +1,5 @@
 // aline-animaciones.js
-// Control avanzado de movimientos y animaciones del cuerpo de Aline
+// Expresiones y poses del avatar 3D de Aline
 // Cárgalo después de personaje.js
 // Comandos: /anima [nombre]   /pose [descripcion]   /idle   /lista
 
@@ -39,7 +39,7 @@ const ALINE_ANIMA = {
 
   lista() {
     const base = Object.keys(ALINE.animaciones || {}).join(", ");
-    return "Animaciones disponibles:\n" + base + "\n\nComandos:\n/anima [nombre]\n/pose [coqueta|de lado|tímida|beso|sensual|playa|alberca]\n/idle\n/lista";
+    return "Expresiones 3D disponibles:\n" + base + "\n\nComandos:\n/anima [nombre]\n/pose [coqueta|de lado|tímida|beso|sensual|playa|alberca]\n/idle\n/lista";
   },
 
   // Procesa comando o mensaje y devuelve qué animación reproducir
@@ -53,7 +53,7 @@ const ALINE_ANIMA = {
     if (t.startsWith("/anima ") || t.startsWith("/anim ")) {
       const nombre = t.replace(/^\/anim[a]?\s+/, "").trim();
       if (ALINE.animaciones && ALINE.animaciones[nombre]) {
-        return { local: "Reproduciendo: " + nombre, anima: nombre };
+        return { local: "Expresión: " + nombre, anima: nombre };
       }
       return { local: "No existe esa animación. Usa /lista", anima: null };
     }
@@ -81,16 +81,4 @@ const ALINE_ANIMA = {
   }
 };
 
-// Ejemplo de uso en tu reproductor de vídeo (app.js):
-/*
-function manejarMensaje(mensaje) {
-  const res = ALINE_ANIMA.procesar(mensaje);
-  if (res.local) {
-    agregarMensaje("Aline", res.local);
-  }
-  if (res.anima) {
-    reproducirAnimacion(res.anima); // tu función actual que cambia el <video>
-  }
-  // si res.prompt existe, lo puedes copiar para generar nuevo clip
-}
-*/
+// app.js llama ALINE_ANIMA.procesar() y aplica res.anima al avatar 3D con playPose().

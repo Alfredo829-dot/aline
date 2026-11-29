@@ -4,10 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Aline — Compañera IA +18</title>
-<meta name="description" content="Aline, compañera IA adulta. Chat y animaciones en vídeo. Solo para adultos. Sin servidor, sin claves en el código.">
+<meta name="description" content="Aline, compañera IA adulta. Chat y avatar 3D VRM. Solo para adultos. Sin servidor, sin claves en el código.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b0b10">
 <link rel="stylesheet" href="css/app.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.3.0/lib/three-vrm.module.js"
+  }
+}
+</script>
 </head>
 <body>
 
@@ -44,36 +53,38 @@
     <img src="img/poster.jpg" class="avatar" alt="Aline">
     <div>
       <strong>Aline</strong>
-      <span id="animName">Aline — Guiño</span>
+      <span id="animName">Aline — 3D</span>
     </div>
     <span class="badge">+18</span>
     <span id="aiStatus" class="ai-status">Offline</span>
   </header>
 
   <section class="stage">
-    <video id="stageVideo" playsinline muted loop autoplay preload="auto" poster="img/poster.jpg"></video>
+    <canvas id="vrmCanvas"></canvas>
+    <div id="vrmStatus" class="vrm-status">Cargando avatar 3D…</div>
     <p id="animDesc" class="anim-desc"></p>
   </section>
 
   <section class="anims">
-    <h2>Animaciones</h2>
+    <h2>Expresiones</h2>
     <div id="animButtons" class="chips"></div>
     <div class="quick">
-      <button data-say="Hola Aline">👋 Hola</button>
-      <button data-say="Dame un beso">😘 Beso</button>
-      <button data-say="Mírame">👀 Mírame</button>
-      <button data-say="Te quiero">❤️ Te quiero</button>
-      <button data-say="Estoy triste">🫂 Anímame</button>
+      <button type="button" data-say="Hola Aline">👋 Hola</button>
+      <button type="button" data-say="Dame un beso">😘 Beso</button>
+      <button type="button" data-say="Mírame">👀 Mírame</button>
+      <button type="button" data-say="Te quiero">❤️ Te quiero</button>
+      <button type="button" data-say="Estoy triste">🫂 Anímame</button>
     </div>
   </section>
 
   <section class="chat">
     <div id="chatLog" class="chat-log"></div>
     <div class="chat-input">
-      <input id="chatInput" type="text" placeholder="Escríbele a Aline…" autocomplete="off" maxlength="300">
-      <button id="sendBtn">➤</button>
+      <input id="chatInput" type="text" placeholder="Escríbele a Aline…" autocomplete="off" maxlength="300" enterkeyhint="send">
+      <button id="micBtn" type="button" title="Hablar" aria-label="Hablar">🎤</button>
+      <button id="sendBtn" type="button">➤</button>
     </div>
-    <p class="tiny">Con API configurada responde el modelo real. Sin API, usa respuestas guardadas offline. Las palabras como “beso”, “playa”, “parque” o “tímida” cambian su animación. Comandos: /ayuda /modo /recuerda /estado /lista /anima /pose /idle</p>
+    <p class="tiny">Con API configurada responde el modelo real. Sin API, usa respuestas guardadas offline. Las palabras como “beso”, “playa” o “tímida” cambian su expresión 3D. Comandos: /ayuda /modo /recuerda /estado /lista /anima /pose /idle. Voz neural Piper en español (nunca la del sistema). El micrófono usa el dictado del navegador, o Groq Whisper con tu misma key.</p>
     <div class="image-gen">
       <input id="imagePrompt" type="text" placeholder="Describe la escena de Aline… (siempre es ella, sin modificarla)" autocomplete="off" maxlength="200">
       <button id="imageBtn" type="button">🎨 Generar imagen</button>
@@ -100,6 +111,15 @@
     <label>Modelo<input id="model" type="text" placeholder="openai/gpt-oss-120b"></label>
     <label>Tu API key (BYOK — solo se guarda en tu navegador, nunca en el repo)<input id="apiKey" type="password" placeholder="gsk-… / sk-…"></label>
     <label>Key para imágenes (Together, para generar sin servidor — solo en tu navegador)<input id="imageKey" type="password" placeholder="key de Together…"></label>
+    <label class="check"><input type="checkbox" id="vozOn" checked> Hablar con voz neural (Piper, en el navegador, en español). Nunca usa la voz del sistema.</label>
+    <label>ElevenLabs (opcional, de pago, solo si quieres otra voz)<input id="elevenKey" type="password" placeholder="key de ElevenLabs, vacío = Piper gratis"></label>
+    <label>ID de voz de ElevenLabs (opcional)<input id="elevenVoice" type="text" placeholder="déjalo vacío si no usas ElevenLabs"></label>
+    <label>Deepgram (opcional, de pago, para el micrófono)<input id="deepgramKey" type="password" placeholder="key de Deepgram, vacío = dictado del navegador o Groq"></label>
+    <label>Tu modelo VRM (opcional — se guarda solo en este teléfono)
+      <input id="vrmFile" type="file" accept=".vrm,model/gltf-binary">
+    </label>
+    <button id="clearVrm" type="button">Volver al avatar de muestra</button>
+    <p class="tiny">El avatar por defecto es una muestra oficial de pixiv (VRM Public License 1.0, se puede redistribuir). No es el diseño de Aline. Detalles en models/LICENSE.txt. Sube tu propio .vrm adulto si quieres que se vea como ella.</p>
     <label>Mi servidor (opcional — Llama/Mistral + Stable Diffusion + historial cifrado en Postgres)
       <input id="serverUrl" type="text" placeholder="http://localhost:3001 o https://tu-servidor.com">
     </label>
@@ -110,12 +130,14 @@
     <p id="apiMsg" class="tiny"></p>
     <p class="tiny">Pega tu key aquí mismo en el sitio, no en el chat ni en GitHub. Sin key, Aline sigue respondiendo offline.</p>
     <button id="clearData" class="danger">Borrar mis datos de este teléfono</button>
-    <p class="tiny">Sin cuentas, sin servidor, sin claves en el código. Los 7 vídeos están en la carpeta <code>clips/</code>. Servidor opcional en <code>server/</code>: Llama/Mistral + Stable Diffusion + Postgres cifrado.</p>
+    <p class="tiny">Sin cuentas, sin servidor, sin claves en el código. El avatar 3D está en <code>models/aline.vrm</code>. Servidor opcional en <code>server/</code>.</p>
   </details>
 
   <footer class="tiny">Aline es un personaje ficticio adulto generado por IA. +18. Hecho para uso personal.</footer>
 </main>
 
+<script type="module" src="js/voz.js"></script>
+<script type="module" src="js/vrm-avatar.js"></script>
 <script src="js/personaje.js"></script>
 <script src="js/system-prompt-libre.js"></script>
 <script src="js/ai.js"></script>

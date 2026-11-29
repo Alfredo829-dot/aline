@@ -1,7 +1,7 @@
 // Aline — lógica del simulador. Código original, sin copiar de otros repos.
+// Avatar 3D VRM (sin vídeos). Chat, skills, BYOK y voz neural.
 (function () {
   const $ = (s) => document.querySelector(s);
-  const video = $("#stageVideo");
   const chatLog = $("#chatLog");
   const input = $("#chatInput");
   const sendBtn = $("#sendBtn");
@@ -14,8 +14,6 @@
   const enterBtn = $("#enterBtn");
 
   let current = "idle-guino";
-  let idleTimer = null;
-  let lastIdle = -1;
 
   // --- Bloqueo con contraseña (solo el hash SHA-256 en el código, nunca la contraseña en texto) ---
   // Hash de la contraseña elegida por el usuario el 2026-11-28.
@@ -67,66 +65,40 @@
     gate.classList.add("hidden");
     app.classList.remove("hidden");
     buildAnimButtons();
-    playAnimation("idle-guino");
+    playPose("idle-guino");
     refreshStatus();
     addMsg("aline", "Hola, soy Aline. ¿Qué quieres hacer hoy? Pídeme un beso, una mirada, o simplemente platica conmigo.");
-    scheduleIdleRotation();
+    if (window.ALINE_VRM && ALINE_VRM._resize) ALINE_VRM._resize();
   }
 
-  // --- Botones de animación ---
   function buildAnimButtons() {
     animButtons.innerHTML = "";
     Object.entries(ALINE.animaciones).forEach(([id, a]) => {
       const b = document.createElement("button");
       b.className = "chip";
+      b.type = "button";
       b.textContent = a.titulo;
       b.dataset.anim = id;
-      b.addEventListener("click", () => playAnimation(id, true));
+      b.addEventListener("click", () => playPose(id));
       animButtons.appendChild(b);
     });
   }
   function markActive(id) {
     document.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.dataset.anim === id));
     const a = ALINE.animaciones[id];
-    animName.textContent = "Aline — " + a.titulo;
-    animDesc.textContent = a.descripcion + " · " + a.escenario;
-  }
-
-  // --- Reproductor de vídeo ---
-  function playAnimation(id, manual) {
-    const a = ALINE.animaciones[id];
     if (!a) return;
+    animName.textContent = "Aline — " + a.titulo;
+    animDesc.textContent = a.descripcion + (a.escenario ? " · " + a.escenario : "");
+  }
+  function playPose(id) {
+    if (!ALINE.animaciones[id]) return;
     current = id;
     markActive(id);
-    video.loop = !!a.loop;
-    if (video.getAttribute("src") !== a.archivo) {
-      video.src = a.archivo;
-    }
-    video.play().catch(() => {});
-    clearTimeout(idleTimer);
-    if (!a.loop && a.vuelveA) {
-      video.onended = () => playAnimation(a.vuelveA);
-    } else {
-      video.onended = null;
-    }
-    if (manual) scheduleIdleRotation();
+    if (window.ALINE_VRM && ALINE_VRM.playPose) ALINE_VRM.playPose(id);
   }
-  video.addEventListener("error", () => {
-    animDesc.textContent = "No se pudo cargar el vídeo " + (ALINE.animaciones[current] || {}).archivo + ". Revisa la carpeta clips/.";
-  });
+  // alias por si algún comando antiguo llama playAnimation
+  window.alinePlayPose = playPose;
 
-  // Rota el idle cada 22 s si el usuario no interactúa, sin repetir el mismo
-  function scheduleIdleRotation() {
-    clearTimeout(idleTimer);
-    idleTimer = setTimeout(() => {
-      const pool = ALINE.idlePool.filter(id => id !== current);
-      const next = pool[Math.floor(Math.random() * pool.length)];
-      playAnimation(next);
-      scheduleIdleRotation();
-    }, 22000);
-  }
-
-  // --- Chat: modelo real si hay API, offline si no ---
   const history = [];
   const aiStatus = $("#aiStatus");
   function setStatus(txt, online) {
@@ -158,7 +130,7 @@
   function findAnimFor(text) {
     const t = " " + text.toLowerCase() + " ";
     for (const [id, a] of Object.entries(ALINE.animaciones)) {
-      if (a.triggers.some(k => t.includes(k))) return id;
+      if (a.triggers && a.triggers.some(k => t.includes(k))) return id;
     }
     return null;
   }
@@ -169,25 +141,26 @@
     }
     return pick(ALINE.fallback);
   }
-  async function send() {
-    const mensajeUsuario = input.value.trim();
+  function afterAlineSpeaks(answer) {
+    if (window.ALINE_VRM && ALINE_VRM.setMood) {
+      const mood = ALINE_VRM.classifyMood ? ALINE_VRM.classifyMood(answer) : "neutral";
+      if (!findAnimFor(answer)) ALINE_VRM.setMood(mood);
+    }
+    if (window.ALINE_VOZ && ALINE_VOZ.speak) ALINE_VOZ.speak(answer);
+  }
+  async function sendFromText(mensajeUsuario) {
     if (!mensajeUsuario) return;
     addMsg("tu", mensajeUsuario);
-    input.value = "";
+    if (input) input.value = "";
 
-    // 1. Animaciones: ALINE_ANIMA.procesar (tu snippet)
     let animaTriggered = false;
     if (typeof ALINE_ANIMA !== "undefined") {
       const res = ALINE_ANIMA.procesar(mensajeUsuario);
-      if (res.local) {
-        addMsg("aline", res.local);
-      }
+      if (res.local) addMsg("aline", res.local);
       if (res.anima) {
-        playAnimation(res.anima, true);
+        playPose(res.anima);
         animaTriggered = true;
       }
-      // Comandos de animación resueltos en local (/lista, /anima, /pose, /idle):
-      // no van al modelo.
       if (res.local && mensajeUsuario.startsWith("/")) {
         history.push({ role: "assistant", content: res.local });
         return;
@@ -195,30 +168,27 @@
     }
     if (!animaTriggered) {
       const anim = findAnimFor(mensajeUsuario);
-      if (anim) playAnimation(anim, true);
+      if (anim) playPose(anim);
     }
 
-    // 2. Skills: ALINE_SKILLS.procesar (tu snippet)
     let textoParaModelo = mensajeUsuario;
     let system = null;
     if (typeof ALINE_SKILLS !== "undefined") {
       const procesado = ALINE_SKILLS.procesar(mensajeUsuario);
       if (procesado.respuestaLocal) {
-        // muestra esto directo en el chat (no va al modelo)
         addMsg("aline", procesado.respuestaLocal);
         history.push({ role: "assistant", content: procesado.respuestaLocal });
+        afterAlineSpeaks(procesado.respuestaLocal);
         return;
       }
       if (procesado.mensaje) textoParaModelo = procesado.mensaje;
       else if (procesado.mensaje === null) return;
-      // Si sigue, manda al modelo usando el system con skills:
       if (typeof getSystemConSkills === "function") {
         system = getSystemConSkills();
       }
     }
 
     history.push({ role: "user", content: textoParaModelo });
-    // Con API: modelo real. Sin API o si falla: offline, sin dejar tirado al usuario.
     if (typeof ALINE_AI !== "undefined" && ALINE_AI.hasKey()) {
       const typing = addMsg("aline typing", "Aline está escribiendo…");
       try {
@@ -227,13 +197,16 @@
         addMsg("aline", answer);
         history.push({ role: "assistant", content: answer });
         refreshStatus();
+        afterAlineSpeaks(answer);
         return;
       } catch (e) {
         typing.remove();
         setStatus("Offline · falló la API, revisa tu key", false);
+        addMsg("error", "No pude conectar con el modelo: " + (e && e.message ? e.message : e) + ". Revisa tu key en Ajustes. Mientras tanto te contesto offline.");
         const fallback = replyOffline(textoParaModelo);
         addMsg("aline", fallback);
         history.push({ role: "assistant", content: fallback });
+        afterAlineSpeaks(fallback);
         return;
       }
     }
@@ -241,12 +214,15 @@
       const fallback = replyOffline(textoParaModelo);
       addMsg("aline", fallback);
       history.push({ role: "assistant", content: fallback });
+      afterAlineSpeaks(fallback);
     }, 500 + Math.random() * 500);
+  }
+  async function send() {
+    await sendFromText((input.value || "").trim());
   }
   sendBtn.addEventListener("click", send);
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
 
-  // Acciones rápidas
   document.querySelectorAll("[data-say]").forEach(b => {
     b.addEventListener("click", () => {
       input.value = b.dataset.say;
@@ -254,7 +230,24 @@
     });
   });
 
-  // --- Generar imagen (solo con servidor: Stable Diffusion / FLUX) ---
+  const micBtn = $("#micBtn");
+  if (micBtn) {
+    micBtn.addEventListener("click", async () => {
+      if (!window.ALINE_VOZ) {
+        addMsg("error", "La voz todavía se está cargando. Espera un segundo y vuelve a tocar el micrófono.");
+        return;
+      }
+      try {
+        await ALINE_VOZ.toggleListen((texto) => sendFromText(texto));
+      } catch (e) {
+        addMsg("error", e && e.message ? e.message : "No pude usar el micrófono.");
+      }
+    });
+  }
+  input.addEventListener("focus", () => {
+    if (window.ALINE_VOZ) ALINE_VOZ.stop();
+  });
+
   const imagePrompt = $("#imagePrompt");
   const imageBtn = $("#imageBtn");
   const imageMsg = $("#imageMsg");
@@ -266,7 +259,6 @@
       imageMsg.textContent = "Generando imagen… puede tardar 20-60 s.";
       imageBtn.disabled = true;
       try {
-        // generateImage() siempre usa el bloqueo de personaje: solo Aline, sin modificarla.
         const img = await ALINE_AI.generateImage(prompt);
         generatedImage.src = img.url;
         generatedImage.classList.remove("hidden");
@@ -279,7 +271,6 @@
     });
   }
 
-  // --- Ajustes: nombre y modelo real BYOK (solo en este navegador) ---
   const nameInput = $("#userName");
   const apiInput = $("#apiKey");
   const imageKeyInput = $("#imageKey");
@@ -291,6 +282,13 @@
   const saveSettings = $("#saveSettings");
   const testBtn = $("#testApi");
   const apiMsg = $("#apiMsg");
+  const vozOn = $("#vozOn");
+  const elevenKey = $("#elevenKey");
+  const elevenVoice = $("#elevenVoice");
+  const deepgramKey = $("#deepgramKey");
+  const vrmFile = $("#vrmFile");
+  const clearVrm = $("#clearVrm");
+
   function fillPreset() {
     const p = (typeof ALINE_AI !== "undefined" && ALINE_AI.presets[providerSelect.value]) || {};
     if (providerSelect.value !== "custom") {
@@ -310,6 +308,16 @@
   nameInput.value = localStorage.getItem("aline-nombre") || "";
   apiInput.value = localStorage.getItem("aline-api") ? "••••••••" : "";
   if (imageKeyInput) imageKeyInput.value = localStorage.getItem("aline-image-key") ? "••••••••" : "";
+  if (vozOn) vozOn.checked = localStorage.getItem("aline-voz") !== "no";
+  if (elevenKey) elevenKey.value = localStorage.getItem("aline-eleven-key") ? "••••••••" : "";
+  if (elevenVoice) elevenVoice.value = localStorage.getItem("aline-eleven-voice") || "";
+  if (deepgramKey) deepgramKey.value = localStorage.getItem("aline-deepgram-key") ? "••••••••" : "";
+
+  function saveMasked(id, inputEl) {
+    if (!inputEl) return;
+    const v = inputEl.value.trim();
+    if (v && v !== "••••••••") localStorage.setItem(id, v);
+  }
   function saveAll() {
     localStorage.setItem("aline-nombre", nameInput.value.trim());
     localStorage.setItem("aline-provider", providerSelect.value);
@@ -317,12 +325,12 @@
     localStorage.setItem("aline-model", modelInput.value.trim());
     if (serverUrlInput) localStorage.setItem("aline-server-url", serverUrlInput.value.trim());
     if (useServerInput) localStorage.setItem("aline-use-server", useServerInput.checked ? "si" : "no");
-    const v = apiInput.value.trim();
-    if (v && v !== "••••••••") localStorage.setItem("aline-api", v);
-    if (imageKeyInput) {
-      const ik = imageKeyInput.value.trim();
-      if (ik && ik !== "••••••••") localStorage.setItem("aline-image-key", ik);
-    }
+    if (vozOn) localStorage.setItem("aline-voz", vozOn.checked ? "si" : "no");
+    saveMasked("aline-api", apiInput);
+    saveMasked("aline-image-key", imageKeyInput);
+    saveMasked("aline-eleven-key", elevenKey);
+    saveMasked("aline-deepgram-key", deepgramKey);
+    if (elevenVoice) localStorage.setItem("aline-eleven-voice", elevenVoice.value.trim());
     refreshStatus();
   }
   saveSettings.addEventListener("click", () => {
@@ -340,8 +348,36 @@
       apiMsg.textContent = "✗ No conectó: " + e.message + ". Revisa proveedor, modelo y key.";
     }
   });
+  if (vrmFile) {
+    vrmFile.addEventListener("change", async () => {
+      const f = vrmFile.files && vrmFile.files[0];
+      if (!f) return;
+      if (!window.ALINE_VRM) { apiMsg.textContent = "El avatar 3D todavía se está cargando."; return; }
+      try {
+        await ALINE_VRM.uploadFile(f);
+        apiMsg.textContent = "Avatar 3D actualizado: " + f.name + " (solo en este teléfono).";
+      } catch (e) {
+        apiMsg.textContent = "✗ " + (e.message || e);
+      }
+    });
+  }
+  if (clearVrm) {
+    clearVrm.addEventListener("click", async () => {
+      if (!window.ALINE_VRM) return;
+      await ALINE_VRM.clearUpload();
+      if (vrmFile) vrmFile.value = "";
+      apiMsg.textContent = "Volviste al avatar de muestra.";
+    });
+  }
+  const DATA_KEYS = [
+    "aline-18", "aline-unlocked", "aline-nombre", "aline-api", "aline-image-key",
+    "aline-provider", "aline-endpoint", "aline-model", "aline-server-url",
+    "aline-use-server", "aline-conversation-id", "aline-memoria", "aline-modo",
+    "aline-voz", "aline-eleven-key", "aline-eleven-voice", "aline-deepgram-key"
+  ];
   $("#clearData").addEventListener("click", () => {
-    ["aline-18", "aline-unlocked", "aline-nombre", "aline-api", "aline-image-key", "aline-provider", "aline-endpoint", "aline-model", "aline-server-url", "aline-use-server", "aline-conversation-id", "aline-memoria", "aline-modo"].forEach(k => localStorage.removeItem(k));
+    DATA_KEYS.forEach(k => localStorage.removeItem(k));
+    window.dispatchEvent(new CustomEvent("aline-clear-data"));
     location.reload();
   });
 })();

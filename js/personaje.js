@@ -7,67 +7,52 @@ const ALINE = {
   edad: "18+",
   descripcion: "Compañera IA adulta, coqueta y juguetona. Pelo castaño en dos coletas, ojos rojos, top negro de Hello Kitty.",
   personalidad: "Cariñosa, burlona, directa. Te habla de tú, te provoca con humor y te cuida. Solo para adultos.",
-  // 7 vídeos subidos por el usuario — 10 s cada uno, 688x1152, vertical
+  // Expresiones del avatar 3D (antes eran 7 vídeos; el respaldo está en la rama/tag pre-vrm-con-videos-20261129)
   animaciones: {
     "idle-guino": {
-      archivo: "clips/aline-01-idle-guino.mp4",
       titulo: "Guiño",
-      escenario: "Fondo claro",
-      descripcion: "Brazos cruzados, sonrisa y guiño al final. Idle principal.",
-      loop: true,
+      escenario: "Avatar 3D",
+      descripcion: "Sonrisa y un guiño. Idle principal.",
       triggers: ["hola", "hey", "saluda", "guiño", "guiño", "guino", "qué tal", "que tal"]
     },
     "idle-parque": {
-      archivo: "clips/aline-02-idle-parque.mp4",
       titulo: "Parque",
-      escenario: "Parque con árboles",
-      descripcion: "Brazos cruzados, sonrisa ladeada en el parque.",
-      loop: true,
+      escenario: "Avatar 3D",
+      descripcion: "Sonrisa relajada, como si estuviera al aire libre.",
       triggers: ["parque", "paseo", "aire libre", "jardín", "jardin"]
     },
     "idle-alberca": {
-      archivo: "clips/aline-03-idle-alberca.mp4",
       titulo: "Alberca",
-      escenario: "Alberca",
-      descripcion: "Brazos cruzados junto a la alberca, sonrisa al frente.",
-      loop: true,
+      escenario: "Avatar 3D",
+      descripcion: "Sonrisa al frente, gesto relajado de verano.",
       triggers: ["alberca", "piscina", "agua", "nadar", "verano", "calor"]
     },
     "perfil-izquierda": {
-      archivo: "clips/aline-04-perfil-izquierda.mp4",
       titulo: "Mirada de lado",
-      escenario: "Playa, perfil izquierdo",
-      descripcion: "De perfil, voltea y te mira de lado con la boca entreabierta.",
-      loop: true,
+      escenario: "Avatar 3D",
+      descripcion: "Voltea y te mira de lado.",
       triggers: ["mirada", "perfil", "de lado", "voltea", "mírame", "mirame"]
     },
     "idle-playa": {
-      archivo: "clips/aline-05-idle-playa.mp4",
       titulo: "Playa",
-      escenario: "Playa / cielo",
-      descripcion: "Brazos cruzados en la playa, sonrisa ladeada.",
-      loop: true,
+      escenario: "Avatar 3D",
+      descripcion: "Sonrisa ladeada, gesto de playa.",
       triggers: ["playa", "mar", "sol", "vacaciones"]
     },
     "perfil-timida": {
-      archivo: "clips/aline-06-perfil-timida.mp4",
       titulo: "Tímida",
-      escenario: "Ciudad, perfil derecho",
-      descripcion: "De perfil, mirada baja y sonrisa tímida.",
-      loop: true,
+      escenario: "Avatar 3D",
+      descripcion: "Mirada baja y sonrisa tímida.",
       triggers: ["tímida", "timida", "vergüenza", "verguenza", "tierna", "dulce"]
     },
     "beso": {
-      archivo: "clips/aline-07-beso.mp4",
       titulo: "Beso",
-      escenario: "Fondo claro",
-      descripcion: "Cierra los ojos, manda un beso volado y termina sonriendo ladeada.",
-      loop: false,
-      vuelveA: "idle-guino",
+      escenario: "Avatar 3D",
+      descripcion: "Cierra los ojos y manda un beso, luego sonríe.",
       triggers: ["beso", "besame", "bésame", "muah", "te quiero", "te amo", "amor", "cariño", "carino", "preciosa", "hermosa", "guapa"]
     }
   },
-  // Orden del idle aleatorio (sin repetir el beso, que es reacción)
+  // Poses de idle (el beso es reacción, no rota solo)
   idlePool: ["idle-guino", "idle-parque", "idle-alberca", "idle-playa", "perfil-izquierda", "perfil-timida"],
 
   // Respuestas offline — el simulador no necesita internet ni API para hablar
